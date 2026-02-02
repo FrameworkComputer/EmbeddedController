@@ -528,6 +528,12 @@ static void pdo_c1p1_deferred(void)
 }
 DECLARE_DEFERRED(pdo_c1p1_deferred);
 
+static void pdo_mismatch_deferred(void)
+{
+	task_set_event(TASK_ID_CYPD, CCG_EVT_RDO_MISMATCH);
+}
+DECLARE_DEFERRED(pdo_mismatch_deferred);
+
 static void cypd_set_prepare_pdo(int controller, int port)
 {
 	__ASSERT(controller < PD_CHIP_COUNT, "Invalid PD chip controller id in %s.", __func__);
@@ -1719,14 +1725,17 @@ void cypd_port_int(int controller, int port)
 				CCG_READ_DATA_MEMORY_REG(port, 0), data2, MIN(response_len, 32));
 
 			if (data2[0] & BIT(1) || get_force_enable_psu()) {
-				if (get_force_enable_psu())
+				if (get_force_enable_psu()) {
+					hook_call_deferred(&pdo_mismatch_deferred_data,
+							2000 * MSEC);
 					CPRINTS("Force PSU enable, "
 						"may provide more power for this device");
-				else
+				} else {
 					CPRINTS("RDO Mismatch, "
 						"may provide more power for this device");
+					task_set_event(TASK_ID_CYPD, CCG_EVT_RDO_MISMATCH);
+				}
 				pd_port_states[pd_port].rdo_mismatch = true;
-				task_set_event(TASK_ID_CYPD, CCG_EVT_RDO_MISMATCH);
 			}
 
 			/* check if the device is the first 3A pd device or not */
