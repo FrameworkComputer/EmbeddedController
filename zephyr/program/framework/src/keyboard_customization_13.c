@@ -263,15 +263,15 @@ int hotkey_F1_F12(uint16_t *key_code, uint16_t fn, int8_t pressed)
 {
 	const uint16_t prss_key = *key_code;
 
-	if (!(Fn_key & FN_LOCKED) &&
-		(fn & FN_PRESSED))
-		return EC_SUCCESS;
-	else if (Fn_key & FN_LOCKED &&
-		!(fn & FN_PRESSED) &&
-		!fn_key_table_media)
-		return EC_SUCCESS;
-	else if (!fn_key_table_media && !pressed)
-		return EC_SUCCESS;
+	/* While a key is translated, releases go to the switch to match it. */
+	if (pressed || !fn_key_table_media) {
+		if (!(Fn_key & FN_LOCKED) && (fn & FN_PRESSED))
+			return EC_SUCCESS;
+		if ((Fn_key & FN_LOCKED) && !(fn & FN_PRESSED))
+			return EC_SUCCESS;
+		if (!pressed)
+			return EC_SUCCESS;
+	}
 
 	switch (prss_key) {
 	case SCANCODE_F1:  /* SPEAKER_MUTE */
