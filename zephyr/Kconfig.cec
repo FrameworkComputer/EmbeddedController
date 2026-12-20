@@ -23,6 +23,16 @@ config PLATFORM_EC_CEC_BITBANG
 	  a CEC peripheral, or in addition to a CEC peripheral to enable more
 	  CEC ports.
 
+config PLATFORM_EC_CEC_BITBANG_NPCX
+	def_bool y
+	depends on PLATFORM_EC_CEC_BITBANG && SOC_FAMILY_NPCX
+	help
+	  Time CEC bus edges for the bitbang driver on NPCX. Edges come from
+	  a GPIO interrupt on gpio-in and are timed with the cycle counter.
+	  Timeouts use counter 1 of MFT1 (tach1), which must be enabled with
+	  its tachometer on port B. The interrupts property of the cec node
+	  gives the MFT1 interrupt.
+
 config PLATFORM_EC_CEC_IT83XX
 	bool "IT83XX CEC driver"
 	help

@@ -2,7 +2,9 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-description: CEC port using the CrOS EC bitbang driver
+description: |
+  CEC port using the CrOS EC bitbang driver. On NPCX the interrupts property
+  is required and gives the MFT1 interrupt used for timeouts.
 
 compatible: "cros-ec,cec-bitbang"
 
