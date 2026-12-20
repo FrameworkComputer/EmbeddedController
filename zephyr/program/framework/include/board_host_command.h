@@ -651,4 +651,36 @@ struct ec_params_power_on_ac_attach {
 	uint8_t enable;
 } __ec_align1;
 
+/*****************************************************************************/
+/*
+ * HDMI CEC settings, kept in the flash flags. Each bit turns a feature off,
+ * so 0 is all on.
+ */
+#define EC_CMD_CEC_CONTROL 0x3E2B
+
+#define EC_CEC_CONTROL_OFF BIT(0) /* EC does not drive CEC at all */
+#define EC_CEC_CONTROL_NO_WAKE BIT(1) /* TV input select does not wake PC */
+#define EC_CEC_CONTROL_NO_TV_ON BIT(2) /* PC on does not turn the TV on */
+#define EC_CEC_CONTROL_NO_TV_OFF_SHUTDOWN BIT(3) /* No standby on shutdown */
+#define EC_CEC_CONTROL_NO_TV_OFF_SUSPEND BIT(4) /* No standby on suspend */
+#define EC_CEC_CONTROL_MASK GENMASK(4, 0)
+
+enum ec_cec_control_cmd {
+	EC_CEC_CONTROL_GET = 0,
+	EC_CEC_CONTROL_SET = 1,
+	/* Forget the learned physical address */
+	EC_CEC_CONTROL_FORGET = 2,
+};
+
+struct ec_params_cec_control {
+	uint8_t cmd; /* enum ec_cec_control_cmd */
+	uint8_t settings; /* EC_CEC_CONTROL_* bits for EC_CEC_CONTROL_SET */
+} __ec_align1;
+
+struct ec_response_cec_control {
+	/* Learned physical address, 0xffff if unknown */
+	uint16_t phys_addr;
+	uint8_t settings;
+} __ec_align1;
+
 #endif /* __BOARD_HOST_COMMAND_H */
