@@ -19,4 +19,12 @@ properties:
 
   gpio-pull-up:
     type: phandle
-    required: true
+    description: |
+      GPIO that enables the bus pull-up. Leave out if the pull-up is
+      always on.
+
+  output-inverted:
+    type: boolean
+    description: |
+      gpio-out drives the bus through an inverting stage, so a high output
+      pulls the bus low. The bus level is then read from gpio-in.

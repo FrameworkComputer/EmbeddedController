@@ -223,6 +223,20 @@ __test_only int cec_get_state(int port)
 	return cec_port_data[port].state;
 }
 
+static void set_output(const struct bitbang_cec_config *drv_config, int level)
+{
+	if (drv_config->out_inverted)
+		level = !level;
+	gpio_set_level(drv_config->gpio_out, level);
+}
+
+static int get_bus_level(const struct bitbang_cec_config *drv_config)
+{
+	if (drv_config->out_inverted)
+		return gpio_get_level(drv_config->gpio_in);
+	return gpio_get_level(drv_config->gpio_out);
+}
+
 static void enter_state(int port, enum cec_state new_state)
 {
 	const struct bitbang_cec_config *drv_config =
@@ -316,7 +330,7 @@ static void enter_state(int port, enum cec_state new_state)
 			  DATA_ONE_LOW_TICKS;
 		break;
 	case CEC_STATE_INITIATOR_ACK_VERIFY:
-		port_data->tx.ack = !gpio_get_level(drv_config->gpio_out);
+		port_data->tx.ack = !get_bus_level(drv_config);
 		if ((port_data->tx.transfer.buf[0] & 0x0f) ==
 		    CEC_BROADCAST_ADDR) {
 			/*
@@ -382,7 +396,7 @@ static void enter_state(int port, enum cec_state new_state)
 		if ((port_data->rx.transfer.buf[0] & 0x0f) ==
 		    CEC_BROADCAST_ADDR)
 			port_data->rx.broadcast_nak =
-				!gpio_get_level(drv_config->gpio_out);
+				!get_bus_level(drv_config);
 		else
 			port_data->rx.broadcast_nak = 0;
 
@@ -435,7 +449,7 @@ static void enter_state(int port, enum cec_state new_state)
 	}
 
 	if (gpio >= 0) {
-		gpio_set_level(drv_config->gpio_out, gpio);
+		set_output(drv_config, gpio);
 		/*
 		 * Changing the level of the output gpio triggers an unwanted
 		 * interrupt on the input gpio.
@@ -729,7 +743,7 @@ static int bitbang_cec_init(int port)
 	gpio_set_level(drv_config->gpio_pull_up, 1);
 
 	/* Ensure the CEC bus is not pulled low by default on startup. */
-	gpio_set_level(drv_config->gpio_out, 1);
+	set_output(drv_config, 1);
 
 	return EC_SUCCESS;
 }
