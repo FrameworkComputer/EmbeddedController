@@ -227,6 +227,9 @@ void cec_task_set_event(int port, uint32_t event)
 
 test_export_static void send_mkbp_event(int port, uint32_t event)
 {
+	if (!IS_ENABLED(CONFIG_MKBP_EVENT))
+		return;
+
 	/*
 	 * We only support one transmission at a time on each port, so there
 	 * should only be one send result set at a time. The host should read
@@ -387,6 +390,7 @@ static enum ec_status hc_port_count(struct host_cmd_handler_args *args)
 }
 DECLARE_HOST_COMMAND(EC_CMD_CEC_PORT_COUNT, hc_port_count, EC_VER_MASK(0));
 
+#ifdef CONFIG_MKBP_EVENT
 static int cec_get_next_event(uint8_t *out)
 {
 	uint32_t event_out = 0;
@@ -421,6 +425,7 @@ static int cec_get_next_event(uint8_t *out)
 	return sizeof(event_out);
 }
 DECLARE_EVENT_SOURCE(EC_MKBP_EVENT_CEC_EVENT, cec_get_next_event);
+#endif /* CONFIG_MKBP_EVENT */
 
 static void cec_init(void)
 {
@@ -433,6 +438,14 @@ static void cec_init(void)
 }
 DECLARE_HOOK(HOOK_INIT, cec_init, HOOK_PRIO_LAST);
 
+__overridable void board_cec_rx(int port, const uint8_t *msg, uint8_t msg_len)
+{
+}
+
+__overridable void board_cec_tx_done(int port, bool acked)
+{
+}
+
 static void handle_received_message(int port)
 {
 	int rv;
@@ -444,6 +457,8 @@ static void handle_received_message(int port)
 		CPRINTS("CEC%d failed to get received message", port);
 		return;
 	}
+
+	board_cec_rx(port, msg, msg_len);
 
 	if (cec_process_offline_message(port, msg, msg_len) == EC_SUCCESS) {
 		DEBUG_CPRINTS("CEC%d message consumed offline", port);
@@ -476,9 +491,11 @@ void cec_task(void *unused)
 				handle_received_message(port);
 			}
 			if (events & CEC_TASK_EVENT_OKAY) {
+				board_cec_tx_done(port, true);
 				send_mkbp_event(port, EC_MKBP_CEC_SEND_OK);
 				DEBUG_CPRINTS("CEC%d SEND OKAY", port);
 			} else if (events & CEC_TASK_EVENT_FAILED) {
+				board_cec_tx_done(port, false);
 				send_mkbp_event(port, EC_MKBP_CEC_SEND_FAILED);
 				DEBUG_CPRINTS("CEC%d SEND FAILED", port);
 			}
