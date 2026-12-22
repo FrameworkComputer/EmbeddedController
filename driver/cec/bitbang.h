@@ -20,6 +20,11 @@ struct bitbang_cec_config {
 	enum gpio_signal gpio_in;
 	enum gpio_signal gpio_pull_up;
 	/*
+	 * gpio_out drives the bus through an inverting stage (high pulls the
+	 * bus low). The bus level is then read from gpio_in.
+	 */
+	bool out_inverted;
+	/*
 	 * HW timer to use. Meaning is chip-specific.
 	 * For ITE it should be an element of enum ext_timer_sel.
 	 */

@@ -25,6 +25,8 @@ FAKE_VALUE_FUNC(int, mock_get_logical_addr, int, uint8_t *);
 FAKE_VALUE_FUNC(int, mock_set_logical_addr, int, uint8_t);
 FAKE_VALUE_FUNC(int, mock_send, int, const uint8_t *, uint8_t);
 FAKE_VALUE_FUNC(int, mock_get_received_message, int, uint8_t **, uint8_t *);
+FAKE_VOID_FUNC(board_cec_rx, int, const uint8_t *, uint8_t);
+FAKE_VOID_FUNC(board_cec_tx_done, int, bool);
 
 struct cec_common_fixture {
 	const struct cec_drv *cec_0_drv;
@@ -103,6 +105,8 @@ static void cec_common_before(void *fixture)
 	RESET_FAKE(mock_set_logical_addr);
 	RESET_FAKE(mock_send);
 	RESET_FAKE(mock_get_received_message);
+	RESET_FAKE(board_cec_rx);
+	RESET_FAKE(board_cec_tx_done);
 	FFF_RESET_HISTORY();
 }
 
@@ -951,6 +955,37 @@ ZTEST_USER_F(cec_common, test_receive_message_multiple_ports)
 		      EC_RES_UNAVAILABLE);
 	zassert_equal(host_cmd_cec_read(TEST_PORT_1, &response),
 		      EC_RES_UNAVAILABLE);
+}
+
+/* The board sees every received message and every send result */
+ZTEST_USER_F(cec_common, test_board_hooks)
+{
+	const uint8_t msg[] = { 0x0f, 0x87, 0x00, 0xe0, 0x91 };
+	struct ec_response_get_next_event_v1 event;
+	struct ec_response_cec_read response;
+
+	cec_config[TEST_PORT].drv = &fixture->mock_drv;
+	set_received_message_custom_fake(msg, ARRAY_SIZE(msg));
+	mock_get_received_message_fake.custom_fake =
+		get_received_message_custom_fake;
+
+	cec_task_set_event(TEST_PORT, CEC_TASK_EVENT_RECEIVED_DATA);
+	k_sleep(K_SECONDS(1));
+	zassert_equal(board_cec_rx_fake.call_count, 1);
+	zassert_equal(board_cec_rx_fake.arg0_val, TEST_PORT);
+	zassert_equal(board_cec_rx_fake.arg2_val, ARRAY_SIZE(msg));
+	zassert_ok(host_cmd_cec_read(TEST_PORT, &response));
+
+	cec_task_set_event(TEST_PORT, CEC_TASK_EVENT_OKAY);
+	k_sleep(K_SECONDS(1));
+	cec_task_set_event(TEST_PORT, CEC_TASK_EVENT_FAILED);
+	k_sleep(K_SECONDS(1));
+	zassert_equal(board_cec_tx_done_fake.call_count, 2);
+	zassert_true(board_cec_tx_done_fake.arg1_history[0]);
+	zassert_false(board_cec_tx_done_fake.arg1_history[1]);
+
+	while (get_next_cec_mkbp_event(&event) == 0)
+		;
 }
 
 ZTEST_USER_F(cec_common, test_hc_port_count)

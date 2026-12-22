@@ -1,0 +1,29 @@
+/* Copyright 2026 The ChromiumOS Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+/*
+ * HDMI CEC on the EC. EC_CEC_OUT drives the bus through an NPN (high pulls
+ * the bus low), EC_CEC_IN reads it through an RC filter. The 27k pull-up
+ * is always on. Edges come from a GPIO40 interrupt, timeouts from MFT1
+ * counter 1.
+ */
+/ {
+	cec {
+		compatible = "cros-ec,cec";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cec0@0 {
+			compatible = "cros-ec,cec-bitbang";
+			reg = <0>;
+			gpio-out = <&gpio_ec_cec_out>;
+			gpio-in = <&gpio_ec_cec_in>;
+			output-inverted;
+			/* MFT1 */
+			interrupt-parent = <&nvic>;
+			interrupts = <9 3>;
+		};
+	};
+};

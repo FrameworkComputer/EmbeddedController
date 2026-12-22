@@ -5,6 +5,7 @@
 
 #include "adc.dtsi"
 #include "bbram.dtsi"
+#include "cec.dtsi"
 #include "fan.dtsi"
 #include "gpio.dtsi"
 #include "i2c.dtsi"

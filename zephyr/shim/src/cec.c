@@ -16,8 +16,11 @@
 	static const struct bitbang_cec_config node_id##_bitbang_config = { \
 		.gpio_out = GPIO_SIGNAL(DT_PHANDLE(node_id, gpio_out)),     \
 		.gpio_in = GPIO_SIGNAL(DT_PHANDLE(node_id, gpio_in)),       \
-		.gpio_pull_up =                                             \
-			GPIO_SIGNAL(DT_PHANDLE(node_id, gpio_pull_up)),     \
+		.gpio_pull_up = COND_CODE_1(                                \
+			DT_NODE_HAS_PROP(node_id, gpio_pull_up),            \
+			(GPIO_SIGNAL(DT_PHANDLE(node_id, gpio_pull_up))),   \
+			(GPIO_UNIMPLEMENTED)),                              \
+		.out_inverted = DT_PROP(node_id, output_inverted),          \
 		.timer = 0,                                                 \
 	};
 

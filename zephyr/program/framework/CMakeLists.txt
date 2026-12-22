@@ -136,5 +136,7 @@ if(DEFINED CONFIG_BOARD_DOGWOOD)
 			"dogwood/src/thermal.c"
 			"src/ucsi_port_mini_pc.c"
 	)
+	zephyr_library_sources_ifdef(CONFIG_PLATFORM_EC_CEC
+			"dogwood/src/cec_policy.c")
 
 endif()

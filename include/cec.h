@@ -126,13 +126,23 @@ struct cec_header {
 } __packed;
 
 /* CEC commands */
+#define CEC_MSG_FEATURE_ABORT 0x00
 #define CEC_MSG_IMAGE_VIEW_ON 0x04
 #define CEC_MSG_TEXT_VIEW_ON 0x0d
+#define CEC_MSG_STANDBY 0x36
+#define CEC_MSG_GIVE_OSD_NAME 0x46
+#define CEC_MSG_SET_OSD_NAME 0x47
+#define CEC_MSG_ROUTING_CHANGE 0x80
 #define CEC_MSG_ACTIVE_SOURCE 0x82
+#define CEC_MSG_GIVE_PHYSICAL_ADDRESS 0x83
 #define CEC_MSG_REPORT_PHYSICAL_ADDRESS 0x84
 #define CEC_MSG_DEVICE_VENDOR_ID 0x87
 #define CEC_MSG_REQUEST_ACTIVE_SOURCE 0x85
 #define CEC_MSG_SET_STREAM_PATH 0x86
+#define CEC_MSG_GIVE_DEVICE_POWER_STATUS 0x8f
+#define CEC_MSG_REPORT_POWER_STATUS 0x90
+#define CEC_MSG_CEC_VERSION 0x9e
+#define CEC_MSG_GET_CEC_VERSION 0x9f
 
 enum cec_action {
 	CEC_ACTION_NONE = 0,
@@ -227,6 +237,27 @@ int cec_rx_queue_push(struct cec_rx_queue *queue, const uint8_t *msg,
  */
 int cec_rx_queue_pop(struct cec_rx_queue *queue, uint8_t *msg,
 		     uint8_t *msg_len);
+
+/**
+ * Board hook for every received CEC message, called from the CEC task
+ * before the message is queued for the AP.
+ *
+ * @param port		CEC port the message was received on
+ * @param msg		Buffer containing the message
+ * @param msg_len	Number of data bytes in msg
+ */
+__override_proto void board_cec_rx(int port, const uint8_t *msg,
+				   uint8_t msg_len);
+
+/**
+ * Board hook for the result of every transmitted CEC message, called from
+ * the CEC task.
+ *
+ * @param port		CEC port the message was sent on
+ * @param acked		True if the send succeeded, false if it failed
+ *			(no acknowledge, lost arbitration or a line error)
+ */
+__override_proto void board_cec_tx_done(int port, bool acked);
 
 /**
  * Process a CEC message when the AP is off.

@@ -2,7 +2,9 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-description: CEC port using the CrOS EC bitbang driver
+description: |
+  CEC port using the CrOS EC bitbang driver. On NPCX the interrupts property
+  is required and gives the MFT1 interrupt used for timeouts.
 
 compatible: "cros-ec,cec-bitbang"
 
@@ -19,4 +21,12 @@ properties:
 
   gpio-pull-up:
     type: phandle
-    required: true
+    description: |
+      GPIO that enables the bus pull-up. Leave out if the pull-up is
+      always on.
+
+  output-inverted:
+    type: boolean
+    description: |
+      gpio-out drives the bus through an inverting stage, so a high output
+      pulls the bus low. The bus level is then read from gpio-in.
